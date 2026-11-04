@@ -117,3 +117,24 @@ test("ID encryption round trip", async () => {
   assert.equal(decrypt(enc), id);
   assert.equal(lookupHash(id), lookupHash(id));
 });
+
+test("family pricing and extended add-on", async () => {
+  const { premiumFor, coverFor } = await import("./rules");
+  const plan = { tiers: [{ minAge: 18, maxAge: 50, premiumCents: 22000, familyPremiumCents: 26000 }, { minAge: 51, maxAge: 60, premiumCents: 24000, familyPremiumCents: 27500 }], extendedAddOnCents: 25000 };
+  assert.equal(premiumFor(plan, 38, { family: false, extendedCount: 0 }), 22000);
+  assert.equal(premiumFor(plan, 38, { family: true, extendedCount: 0 }), 26000);
+  assert.equal(premiumFor(plan, 55, { family: true, extendedCount: 2 }), 52500);
+  assert.equal(premiumFor(plan, 70, { family: false, extendedCount: 0 }), null);
+  const flat = { tiers: [{ minAge: 18, maxAge: 64, premiumCents: 28000 }] };
+  assert.equal(premiumFor(flat, 40, { family: true, extendedCount: 0 }), 28000);
+  const table = { columns: [], rows: [
+    { who: "MAIN" as const, label: "Policy holder", fundCents: 1800000, preCents: 500000, cells: [] },
+    { who: "CHILD" as const, minAge: 14, maxAge: 21, label: "Child 14–21", fundCents: 1400000, preCents: 250000, cells: [] },
+    { who: "CHILD" as const, minAge: 6, maxAge: 13, label: "Child 6–13", fundCents: 750000, preCents: 150000, cells: [] },
+    { who: "CHILD" as const, minAge: 0, maxAge: 5, label: "Child 0–5", fundCents: 350000, preCents: 50000, cells: [] },
+  ] };
+  assert.equal(coverFor(table, "CHILD", 9)?.fundCents, 750000);
+  assert.equal(coverFor(table, "CHILD", 17)?.preCents, 250000);
+  assert.equal(coverFor(table, "MAIN")?.fundCents, 1800000);
+  assert.equal(coverFor(table, "SPOUSE"), null);
+});

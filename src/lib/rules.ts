@@ -3,13 +3,46 @@
  */
 import { addMonths } from "./dates";
 
-export type TierLike = { minAge: number; maxAge: number; premiumCents: number };
+export type TierLike = { minAge: number; maxAge: number; premiumCents: number; familyPremiumCents?: number | null };
 export type PremiumLike = { dueDate: Date; status: "DUE" | "PAID" | "MISSED" | "WAIVED" };
 export type Status = "PENDING" | "WAITING" | "ACTIVE" | "ARREARS" | "LAPSED" | "CANCELLED";
 
 export function premiumForAge(tiers: TierLike[], age: number): number | null {
   const t = tiers.find((x) => age >= x.minAge && age <= x.maxAge);
   return t ? t.premiumCents : null;
+}
+
+/**
+ * Monthly premium for a main member: the age band's individual price, or its family price when a spouse or
+ * child is covered, plus the plan's extended-family add-on when any extended member is covered.
+ */
+export function premiumFor(
+  plan: { tiers: TierLike[]; extendedAddOnCents?: number | null },
+  age: number,
+  opts: { family: boolean; extendedCount: number },
+): number | null {
+  const t = plan.tiers.find((x) => age >= x.minAge && age <= x.maxAge);
+  if (!t) return null;
+  const base = opts.family && t.familyPremiumCents != null ? t.familyPremiumCents : t.premiumCents;
+  return base + (opts.extendedCount > 0 ? plan.extendedAddOnCents ?? 0 : 0);
+}
+
+/** Per-person cover a plan pays out, as printed in a funeral home's brochure. */
+export type CoverWho = "MAIN" | "SPOUSE" | "CHILD" | "EXTENDED";
+export type CoverRow = { who: CoverWho; minAge?: number; maxAge?: number; label: string; fundCents: number; preCents: number; cells: string[] };
+export type CoverTable = { columns: string[]; rows: CoverRow[] };
+
+export function asCoverTable(v: unknown): CoverTable | null {
+  const c = v as CoverTable | null;
+  return c && Array.isArray(c.rows) && Array.isArray(c.columns) ? c : null;
+}
+
+export function coverFor(table: CoverTable | null, who: CoverWho, age?: number | null): CoverRow | null {
+  if (!table) return null;
+  return (
+    table.rows.find((r) => r.who === who && (age == null || r.minAge == null || (age >= r.minAge && age <= (r.maxAge ?? 200)))) ??
+    null
+  );
 }
 
 export function waitingEnds(firstPaidDueDate: Date, waitingMonths: number): Date {

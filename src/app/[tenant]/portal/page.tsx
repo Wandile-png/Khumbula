@@ -7,6 +7,8 @@ import { formatRand } from "@/lib/money";
 import { formatDate, isoDate, nextDebitOnOrAfter, ordinal, todaySA } from "@/lib/dates";
 import { logClaim, logout } from "./actions";
 import { listDocuments } from "@/lib/documents";
+import { asCoverTable, coverFor, type CoverWho } from "@/lib/rules";
+import { ageOn } from "@/lib/sa-id";
 import { IdUploadForm } from "@/components/IdUploadForm";
 
 const STATUS_TEXT: Record<string, string> = { PENDING: "Awaiting first premium", WAITING: "Waiting period", ACTIVE: "Covered", ARREARS: "In arrears", LAPSED: "Lapsed", CANCELLED: "Cancelled" };
@@ -66,7 +68,23 @@ export default async function Portal({ params, searchParams }: { params: { tenan
 
                 <div className="panel stack">
                   <h3>People covered</h3>
-                  <div className="summary">{people.map((x) => { const [n, r] = x.split("|"); return <div key={x}><span>{n}</span><span className="muted" style={{ fontWeight: 400 }}>{r}</span></div>; })}</div>
+                  {(() => {
+                    const table = asCoverTable(p.plan.cover);
+                    const rows: { name: string; rel: string; who: CoverWho; age: number | null }[] = [
+                      { name: `${member.firstName} ${member.lastName}`, rel: "Main member", who: "MAIN", age: ageOn(member.dateOfBirth, today) },
+                      ...p.dependants.map((d) => ({ name: d.name, rel: d.relation, who: (d.kind as CoverWho) === "SPOUSE" || d.kind === "CHILD" || d.kind === "EXTENDED" ? (d.kind as CoverWho) : "EXTENDED", age: d.dateOfBirth ? ageOn(d.dateOfBirth, today) : null })),
+                    ];
+                    const total = table ? rows.reduce((a, r) => a + (coverFor(table, r.who, r.age)?.fundCents ?? 0), 0) : 0;
+                    return (
+                      <div className="summary num">
+                        {rows.map((r) => {
+                          const c = table ? coverFor(table, r.who, r.age) : null;
+                          return <div key={r.name + r.rel}><span>{r.name}<span className="muted small" style={{ display: "block" }}>{r.rel}</span></span><span>{c ? formatRand(c.fundCents, { whole: true }) : <span className="muted" style={{ fontWeight: 400 }}>{r.rel}</span>}</span></div>;
+                        })}
+                        {total > 0 && <div><span className="muted">Total cover</span><span>{formatRand(total, { whole: true })}</span></div>}
+                      </div>
+                    );
+                  })()}
                   {p.beneficiary && <><hr /><div className="summary"><div><span className="muted">Beneficiary</span><span>{p.beneficiary.name}{p.beneficiary.relation ? ` (${p.beneficiary.relation})` : ""}</span></div></div></>}
                   <hr />
                   {docs.length ? (
@@ -91,6 +109,7 @@ export default async function Portal({ params, searchParams }: { params: { tenan
                         <label className="f">Cause<select id={`cause-${p.id}`} name="cause"><option value="NATURAL">Natural causes</option><option value="ACCIDENTAL">Accident</option></select></label>
                       </div>
                       <label className="f">Anything we should know <span className="hint">Optional</span><textarea id={`notes-${p.id}`} name="notes" rows={2} /></label>
+                      {t.emergencyPhone && <div className="emerg"><span className="small muted">For a death at home or in hospital, call first</span><b>{t.emergencyPhone}</b></div>}
                       <p className="note">You'll need the DHA-1663 notification of death, the abridged death certificate, and certified ID copies of the deceased and the claimant.</p>
                       <button className="btn" type="submit">Log claim</button>
                     </form>

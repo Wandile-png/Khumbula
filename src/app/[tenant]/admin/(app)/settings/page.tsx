@@ -17,6 +17,8 @@ export default async function Settings({ params, searchParams }: { params: { ten
         <h3>Brand</h3>
         {text("name", "Funeral home name")}
         {text("tagline", "Tagline")}
+        {text("heroNote", "Highlight", "A short line shown at the top of the public page")}
+        {text("logoUrl", "Logo address", "e.g. /brands/your-logo.png")}
         <div className="grid2">
           <label className="f">Main colour<input id="brandColor" name="brandColor" type="color" defaultValue={t.brandColor} style={{ height: 44, padding: 4 }} /></label>
           <label className="f">Accent colour<input id="accentColor" name="accentColor" type="color" defaultValue={t.accentColor} style={{ height: 44, padding: 4 }} /></label>
@@ -25,8 +27,13 @@ export default async function Settings({ params, searchParams }: { params: { ten
       <section className="panel stack">
         <h3>Contact details</h3>
         <div className="grid2">{text("phone", "Office phone")}{text("whatsapp", "WhatsApp line")}{text("email", "Email")}{text("website", "Website")}</div>
-        {text("address", "Branch address")}
-        <div className="grid2">{text("underwriter", "Underwriter")}{text("fspNumber", "FSP number")}</div>
+        {text("address", "Head office address")}
+        {text("emergencyPhone", "Emergency number", "Shown on the public page and when reporting a death")}
+        <label className="f">Branches <span className="hint">One per line. Members choose their nearest at sign-up. Leave empty if you have one office.</span>
+          <textarea id="branches" name="branches" rows={6} defaultValue={t.branches.join("\n")} />
+        </label>
+        <div className="grid2">{text("underwriter", "Underwriter")}{text("fspNumber", "Underwriter's FSP number")}</div>
+        {text("licenceNote", "Your licence line", "e.g. An authorised financial services provider, FSP 12345")}
       </section>
       <section className="panel stack">
         <h3>Rules and payments</h3>
@@ -47,10 +54,23 @@ export default async function Settings({ params, searchParams }: { params: { ten
           <div key={p.id} className="stack-s">
             <b>{p.name}</b>
             {p.tiers.map((x) => (
-              <label key={x.id} className="row between small">{holderLabel(p)}, {x.minAge}–{x.maxAge}
-                <input id={`tier_${x.id}`} name={`tier_${x.id}`} type="number" step="5" min={0} defaultValue={(x.premiumCents / 100).toFixed(0)} style={{ maxWidth: 120 }} />
-              </label>
+              <div key={x.id} className="row between small">
+                <span>{x.familyPremiumCents != null ? "Main member" : holderLabel(p)}, {x.minAge}–{x.maxAge >= 100 ? "+" : x.maxAge}</span>
+                <span className="row" style={{ gap: 6 }}>
+                  <label className="row" style={{ gap: 4 }}>{x.familyPremiumCents != null && <span className="muted">Individual</span>}
+                    <input id={`tier_${x.id}`} name={`tier_${x.id}`} type="number" step="5" min={0} defaultValue={(x.premiumCents / 100).toFixed(0)} style={{ maxWidth: 100 }} /></label>
+                  {x.familyPremiumCents != null && (
+                    <label className="row" style={{ gap: 4 }}><span className="muted">Family</span>
+                      <input id={`ftier_${x.id}`} name={`ftier_${x.id}`} type="number" step="5" min={0} defaultValue={(x.familyPremiumCents / 100).toFixed(0)} style={{ maxWidth: 100 }} /></label>
+                  )}
+                </span>
+              </div>
             ))}
+            {p.extendedAddOnCents > 0 && (
+              <label className="row between small">Extended family add-on
+                <input id={`ext_${p.id}`} name={`ext_${p.id}`} type="number" step="5" min={0} defaultValue={(p.extendedAddOnCents / 100).toFixed(0)} style={{ maxWidth: 100 }} />
+              </label>
+            )}
           </div>
         ))}
         <p className="note">New premiums apply to new sign-ups. Existing members keep their premium.</p>

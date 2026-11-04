@@ -2,7 +2,7 @@ import { PaymentMethod, Prisma } from "@prisma/client";
 import { db } from "./db";
 import { encrypt, lookupHash } from "./crypto";
 import { ageOn, parseSaId } from "./sa-id";
-import { computeStatus, premiumForAge, waitingEnds } from "./rules";
+import { computeStatus, premiumFor, waitingEnds } from "./rules";
 import { firstDebitAfter, todaySA } from "./dates";
 import { queueMessage } from "./messaging";
 import { audit } from "./audit";
@@ -18,12 +18,13 @@ export type SignupInput = {
   address: string;
   spouse?: { name: string; idNumber: string } | null;
   children: { name: string; age: number }[];
-  extended: { name: string; relation: string }[];
+  extended: { name: string; relation: string; age?: number | null }[];
   beneficiary: { name: string; relation: string; phone: string };
   method: PaymentMethod;
   debitDay: number;
   bank?: { bank: string; accountType: string; accountNumber: string } | null;
   agentId?: string | null;
+  branch?: string;
 };
 
 export class SignupError extends Error {}
@@ -38,8 +39,12 @@ export async function createPolicy(tenantId: string, input: SignupInput) {
   if (!id.ok) throw new SignupError(id.error);
   const today = todaySA();
   const age = ageOn(id.dateOfBirth, today);
-  const premium = premiumForAge(plan.tiers, age);
+  const family = !!input.spouse || input.children.length > 0;
+  const premium = premiumFor(plan, age, { family, extendedCount: input.extended.length });
   if (premium == null) throw new SignupError(`Age ${age} is outside this plan's entry ages.`);
+  if (input.extended.some((e) => e.age == null ? plan.extMinAge > 0 || plan.extMaxAge < 120 : e.age < plan.extMinAge || e.age > plan.extMaxAge))
+    throw new SignupError(`Extended family members must be aged ${plan.extMinAge} to ${plan.extMaxAge}.`);
+  if (tenant.branches.length && !tenant.branches.includes(input.branch ?? "")) throw new SignupError("Choose your nearest branch.");
 
   if (input.spouse && !plan.coversSpouse) throw new SignupError("This plan does not cover a spouse.");
   if (input.children.length > plan.maxChildren) throw new SignupError(`This plan covers up to ${plan.maxChildren} children.`);
@@ -78,7 +83,8 @@ export async function createPolicy(tenantId: string, input: SignupInput) {
     const dependants: Prisma.DependantCreateWithoutPolicyInput[] = [];
     if (input.spouse) dependants.push({ name: input.spouse.name, relation: "Spouse", kind: "SPOUSE", dateOfBirth: spouseDob, idNumberEnc: encrypt(input.spouse.idNumber.replace(/\s/g, "")) });
     for (const c of input.children) dependants.push({ name: c.name, relation: "Child", kind: "CHILD", dateOfBirth: new Date(Date.UTC(today.getUTCFullYear() - c.age, 0, 1)) });
-    for (const e of input.extended) dependants.push({ name: e.name, relation: e.relation, kind: "EXTENDED" });
+    for (const e of input.extended)
+      dependants.push({ name: e.name, relation: e.relation, kind: "EXTENDED", dateOfBirth: e.age != null ? new Date(Date.UTC(today.getUTCFullYear() - e.age, 0, 1)) : null });
 
     const policy = await tx.policy.create({
       data: {
@@ -92,6 +98,7 @@ export async function createPolicy(tenantId: string, input: SignupInput) {
         startDate,
         consentAt: new Date(),
         agentId: input.agentId ?? null,
+        branch: input.branch ?? "",
         dependants: { create: dependants },
         beneficiary: { create: input.beneficiary },
         premiums: { create: { dueDate: startDate, amountCents: premium } },

@@ -25,6 +25,12 @@ export default async function Dashboard({ params, searchParams }: { params: { te
     db.policy.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 6, include: { member: true, plan: true } }),
     db.message.count({ where: { tenantId: t.id, status: "QUEUED" } }),
   ]);
+  const byBranch = t.branches.length
+    ? (await db.policy.groupBy({ by: ["branch"], where: inForce, _sum: { premiumCents: true }, _count: true }))
+        .filter((b) => b.branch)
+        .sort((a, b) => (b._sum.premiumCents ?? 0) - (a._sum.premiumCents ?? 0))
+    : [];
+  const maxBranch = Math.max(1, ...byBranch.map((b) => b._sum.premiumCents ?? 0));
   const count = (st: string) => byStatus.find((x) => x.status === st)?._count ?? 0;
   const maxMethod = Math.max(1, ...byMethod.map((m) => m._sum.premiumCents ?? 0));
 
@@ -64,6 +70,19 @@ export default async function Dashboard({ params, searchParams }: { params: { te
           </table></div>
         </div>
         <div className="stack" style={{ minWidth: 0 }}>
+          {t.branches.length > 0 && (
+            <div className="panel stack">
+              <h3>Premium by branch</h3>
+              {byBranch.slice(0, 10).map((b) => (
+                <div key={b.branch} style={{ display: "grid", gridTemplateColumns: "minmax(0,140px) 1fr 80px", gap: 8, alignItems: "center" }} className="small num">
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.branch}</span>
+                  <i style={{ display: "block", height: 10, borderRadius: 5, background: "var(--accent)", width: `${((b._sum.premiumCents ?? 0) / maxBranch) * 100}%` }} />
+                  <span style={{ textAlign: "right" }}>{formatRand(b._sum.premiumCents ?? 0, { whole: true })}</span>
+                </div>
+              ))}
+              <p className="muted small">{byBranch.length} of {t.branches.length} branches have policies in force.</p>
+            </div>
+          )}
           <div className="panel stack">
             <h3>Collections by method</h3>
             {byMethod.map((m) => (

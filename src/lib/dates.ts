@@ -61,3 +61,14 @@ export function ordinal(n: number): string {
   const suffix = ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
   return n + suffix;
 }
+
+/** Add working days (Mon–Fri). Public holidays are not excluded. */
+export function addWorkingDays(d: Date, n: number): Date {
+  let x = new Date(d.getTime());
+  while (n > 0) {
+    x = addDays(x, 1);
+    const w = x.getUTCDay();
+    if (w !== 0 && w !== 6) n--;
+  }
+  return x;
+}

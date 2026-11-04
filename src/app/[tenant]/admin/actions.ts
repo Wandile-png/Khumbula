@@ -115,7 +115,10 @@ export async function saveSettings(slug: string, form: FormData) {
       brandColor: color("brandColor", t.brandColor),
       accentColor: color("accentColor", t.accentColor),
       phone: str("phone"), whatsapp: str("whatsapp"), email: str("email"), website: str("website"), address: str("address"),
-      underwriter: str("underwriter"), fspNumber: str("fspNumber"),
+      underwriter: str("underwriter"), fspNumber: str("fspNumber"), licenceNote: str("licenceNote"),
+      heroNote: str("heroNote"), emergencyPhone: str("emergencyPhone"),
+      logoUrl: /^(\/[\w\-./]+|https:\/\/[^\s"']+)$/.test(str("logoUrl")) ? str("logoUrl") : "",
+      branches: Array.from(new Set(str("branches").split("\n").map((b) => b.trim()).filter(Boolean))).slice(0, 200),
       waitingMonths: Math.min(24, Math.max(0, Number(str("waitingMonths")) || 0)),
       graceDays: Math.min(31, Math.max(1, Number(str("graceDays")) || 7)),
       cardGateway: str("cardGateway") === "PAYSTACK" ? "PAYSTACK" : "PAYFAST",
@@ -126,7 +129,11 @@ export async function saveSettings(slug: string, form: FormData) {
     for (const tier of plan.tiers) {
       const v = form.get(`tier_${tier.id}`);
       if (v != null && v !== "") await db.planTier.update({ where: { id: tier.id }, data: { premiumCents: toCents(Number(v)) } });
+      const f = form.get(`ftier_${tier.id}`);
+      if (f != null && f !== "" && tier.familyPremiumCents != null) await db.planTier.update({ where: { id: tier.id }, data: { familyPremiumCents: toCents(Number(f)) } });
     }
+    const ext = form.get(`ext_${plan.id}`);
+    if (ext != null && ext !== "" && plan.extendedAddOnCents > 0) await db.plan.update({ where: { id: plan.id }, data: { extendedAddOnCents: toCents(Number(ext)) } });
   }
   const benefits = str("benefits").split("\n").map((b) => b.trim()).filter(Boolean);
   if (benefits.length) {

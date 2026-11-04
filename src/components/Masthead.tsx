@@ -15,7 +15,12 @@ export function Masthead({ tenant, active }: { tenant: Tenant; active?: "join" |
     <header className="masthead wrap">
       <div className="in container">
         <Link href={`/${tenant.slug}`} className="wordmark">
-          <span className="monogram">{initials}</span>
+          {tenant.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="logo-badge" src={tenant.logoUrl} alt={`${tenant.name} logo`} />
+          ) : (
+            <span className="monogram">{initials}</span>
+          )}
           <span style={{ minWidth: 0 }}>
             <b>{shortName(tenant.name)}</b>
             <small>— FUNERAL HOME —</small>
@@ -45,12 +50,13 @@ export function Footer({ tenant }: { tenant: Tenant }) {
             {tenant.email && <span>{tenant.email}</span>}
             {tenant.website && <span>{tenant.website}</span>}
             {tenant.address && <span>{tenant.address}</span>}
+            {tenant.emergencyPhone && <span>Emergency {tenant.emergencyPhone}</span>}
           </div>
         </div>
         <div>
           <h4>Our cover</h4>
           <div className="c">
-            <span>Tailor-made packages and group schemes available on request</span>
+            {tenant.heroNote && <span>{tenant.heroNote}</span>}
             <span>{tenant.waitingMonths} months waiting period applicable for all plans</span>
           </div>
         </div>
@@ -60,6 +66,7 @@ export function Footer({ tenant }: { tenant: Tenant }) {
             <div className="c">
               <span style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>{tenant.underwriter}</span>
               {tenant.fspNumber && <span>FSP {tenant.fspNumber}</span>}
+              {tenant.licenceNote && <span>{tenant.licenceNote}</span>}
             </div>
           </div>
         )}

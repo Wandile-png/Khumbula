@@ -101,6 +101,13 @@ model Tenant {
   agentSeq      Int         @default(100)
   cardGateway   CardGateway @default(PAYFAST)
   enabledMethods PaymentMethod[] @default([DEBICHECK, CARD, EFT, CASH])
+  logoUrl       String      @default("")   // e.g. /brands/tshipi-noto.png
+  emergencyPhone String     @default("")
+  heroNote      String      @default("Tailor-made packages and group schemes available on request")
+  licenceNote   String      @default("")   // the funeral home's own FSP line for the footer
+  branches      String[]    @default([])
+  groupSchemes  Json?       // [{ option, lives, coverCents, premiumCents? }]
+  isDemo        Boolean     @default(false) // shows a "demonstration" banner on every page
   createdAt     DateTime    @default(now())
 
   plans    Plan[]
@@ -126,6 +133,10 @@ model Plan {
   maxChildren  Int        @default(0)
   maxChildAge  Int        @default(21)
   maxExtended  Int        @default(0)
+  extendedAddOnCents Int  @default(0)   // added to the premium when any extended member is covered
+  extMinAge    Int        @default(0)
+  extMaxAge    Int        @default(120)
+  cover        Json?      // per-person cover table, see src/lib/rules.ts CoverTable
   sortOrder    Int        @default(0)
   active       Boolean    @default(true)
   tiers        PlanTier[]
@@ -141,6 +152,7 @@ model PlanTier {
   minAge       Int
   maxAge       Int
   premiumCents Int
+  familyPremiumCents Int? // when set, used if a spouse or child is covered
 }
 
 model Benefit {
@@ -201,6 +213,7 @@ model Policy {
   claims       Claim[]
   messages     Message[]
   agentId      String?
+  branch       String        @default("")
   agent        StaffUser?    @relation("SoldBy", fields: [agentId], references: [id])
 
   @@index([tenantId, status])

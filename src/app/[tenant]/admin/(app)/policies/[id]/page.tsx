@@ -39,6 +39,7 @@ export default async function PolicyDetail({ params, searchParams }: { params: {
             <div><span className="muted">ID number</span><span className="mono">{maskId(decrypt(p.member.idNumberEnc))}</span></div>
             <div><span className="muted">Cellphone</span><span>{displayPhone(p.member.phone)}</span></div>
             {p.member.email && <div><span className="muted">Email</span><span>{p.member.email}</span></div>}
+            {p.branch && <div><span className="muted">Branch</span><span>{p.branch}</span></div>}
             <div><span className="muted">Sold by</span><span>{p.agent ? `${p.agent.name} (${p.agent.agentCode})` : "Online, no agent"}</span></div>
             <div><span className="muted">Consent recorded</span><span>{formatDate(p.consentAt)}</span></div>
           </div>
