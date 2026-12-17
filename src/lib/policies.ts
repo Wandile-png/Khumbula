@@ -165,7 +165,7 @@ export async function refreshStatus(policyId: string, today = todaySA()) {
   const p = await db.policy.findUniqueOrThrow({ where: { id: policyId }, include: { premiums: true, member: true, tenant: true } });
   const next = computeStatus({ cancelled: !!p.cancelledAt, firstPaidAt: p.firstPaidAt, waitingEndsAt: p.waitingEndsAt, premiums: p.premiums, today });
   if (next !== p.status) {
-    await db.policy.update({ where: { id: p.id }, data: { status: next } });
+    await db.policy.update({ where: { id: p.id }, data: { status: next, lapsedAt: next === "LAPSED" ? today : p.status === "LAPSED" ? null : p.lapsedAt } });
     await audit(p.tenantId, "system", "policy.status", p.id, { from: p.status, to: next });
     if (next === "LAPSED") {
       await queueMessage({

@@ -25,7 +25,10 @@ export default async function Agents({ params, searchParams }: { params: { tenan
     <div className="stack">
       <div className="row between">
         <div className="stack-s" style={{ gap: 2 }}><span className="eyebrow">Sales</span><h1>Agents</h1></div>
-        <span className="muted small">{online} {online === 1 ? "policy" : "policies"} signed up online without an agent</span>
+        <span className="row">
+          <span className="muted small">{online} {online === 1 ? "policy" : "policies"} signed up online without an agent</span>
+          {canEdit && <a className="btn sm" href={`/${t.slug}/admin/agents/commission`}>Commission</a>}
+        </span>
       </div>
       {searchParams.ok && <p className="flash">Agent {searchParams.ok} created. Give them their email, password and the link below.</p>}
       {searchParams.pw && <p className="flash">Password for {searchParams.pw} changed.</p>}
@@ -87,7 +90,7 @@ export default async function Agents({ params, searchParams }: { params: { tenan
           <button className="btn" type="submit" style={{ alignSelf: "flex-start" }}>Add agent</button>
         </form>
       )}
-      <p className="note">Commission isn't calculated here. Use "In force" and "Monthly premium" for paying commission, and "Behind" to see clients who may lapse.</p>
+      <p className="note">Open Commission to see what each agent earned in a month, and download it for payroll. "Behind" shows clients who may lapse.</p>
     </div>
   );
 }

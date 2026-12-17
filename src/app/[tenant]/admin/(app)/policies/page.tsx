@@ -23,7 +23,7 @@ export default async function Policies({ params, searchParams }: { params: { ten
   return (
     <div className="stack">
       <div className="row between">
-        <h1>Policies</h1>
+        <div className="row" style={{ gap: 10 }}><h1>Policies</h1><a className="btn ghost sm" href={`/${t.slug}/admin/import`}>Import members</a></div>
         <form className="row" action={`/${t.slug}/admin/policies`}>
           {status && <input type="hidden" name="status" value={status} />}
           {t.branches.length > 0 && (

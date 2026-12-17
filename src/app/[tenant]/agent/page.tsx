@@ -9,6 +9,7 @@ import { displayPhone } from "@/lib/phone";
 import { Masthead } from "@/components/Masthead";
 import { CopyButton } from "@/components/CopyButton";
 import { staffLogout } from "../admin/actions";
+import { currentMonth, loadCommission, monthLabel } from "@/lib/commission-data";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ export default async function AgentHome({ params }: { params: { tenant: string }
     orderBy: { createdAt: "desc" },
     take: 200,
   });
+  const comm = await loadCommission(t.id, currentMonth(), me.id);
+  const mine = comm.rows[0];
   const behind = clients.filter((c) => c.status === "ARREARS" || c.status === "PENDING");
   const link = appUrl(`/${t.slug}?agent=${me.agentCode}`);
 
@@ -47,6 +50,18 @@ export default async function AgentHome({ params }: { params: { tenant: string }
             <div className="kpi"><b>{formatRand(st.premiumCents, { whole: true })}</b><span>Monthly premium in force</span></div>
             <div className="kpi"><b style={st.behind ? { color: "var(--warn)" } : undefined}>{st.behind}</b><span>Clients behind on payments</span></div>
           </div>
+
+          {comm.configured && mine && (
+            <section className="panel stack-s">
+              <div className="row between"><h3>My commission, {monthLabel(comm.month)}</h3><b className="num" style={{ fontSize: 20 }}>{formatRand(mine.totalCents)}</b></div>
+              <div className="summary num">
+                <div><span className="muted">Upfront on {mine.newPolicies} new {mine.newPolicies === 1 ? "policy" : "policies"}</span><span>{formatRand(mine.upfrontCents)}</span></div>
+                <div><span className="muted">Ongoing on {formatRand(mine.collectedCents, { whole: true })} collected</span><span>{formatRand(mine.ongoingCents)}</span></div>
+                {mine.clawbackCents !== 0 && <div><span className="muted">Clawed back (policies that lapsed early)</span><span style={{ color: "var(--bad)" }}>{formatRand(mine.clawbackCents)}</span></div>}
+              </div>
+              <p className="muted small">So far this month. The office confirms the final amount for payroll.</p>
+            </section>
+          )}
 
           <section className="panel stack-s">
             <h3>Sign up a client</h3>

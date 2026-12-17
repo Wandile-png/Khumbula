@@ -99,6 +99,10 @@ model Tenant {
   policySeq     Int         @default(1000)
   claimSeq      Int         @default(2000)
   agentSeq      Int         @default(100)
+  // Agent commission rules. Basis points: 10000 = 100% (or 1.00x).
+  commissionUpfrontBps   Int @default(0)   // once, when a new policy's first premium is paid: multiple of the monthly premium
+  commissionMonthlyBps   Int @default(0)   // on every premium collected: percentage of the premium
+  commissionClawbackMonths Int @default(6) // upfront commission is reversed if the policy lapses within this many months
   cardGateway   CardGateway @default(PAYFAST)
   enabledMethods PaymentMethod[] @default([DEBICHECK, CARD, EFT, CASH])
   logoUrl       String      @default("")   // e.g. /brands/tshipi-noto.png
@@ -200,6 +204,8 @@ model Policy {
   waitingEndsAt   DateTime?
   consentAt       DateTime
   cancelledAt     DateTime?
+  lapsedAt        DateTime?     // set when the policy lapses, cleared if reinstated
+  imported        Boolean       @default(false)
   // gateway references
   payfastToken    String?       // PayFast subscription token
   paystackAuthCode String?      // Paystack reusable card authorization

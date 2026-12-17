@@ -75,6 +75,18 @@ export default async function Settings({ params, searchParams }: { params: { ten
         ))}
         <p className="note">New premiums apply to new sign-ups. Existing members keep their premium.</p>
       </section>
+      <section className="panel stack" id="commission">
+        <h3>Agent commission</h3>
+        <p className="muted small">Leave a box at 0 if you don't pay that part. These rules apply to the commission report under Agents.</p>
+        <div className="grid2">
+          <label className="f">Upfront on new policies <span className="hint">Times the monthly premium, paid when the first premium comes in. e.g. 2 = two months' premium</span>
+            <input id="commissionUpfront" name="commissionUpfront" type="number" step="0.25" min={0} max={24} defaultValue={t.commissionUpfrontBps / 10000} /></label>
+          <label className="f">Ongoing <span className="hint">Percent of every premium collected on the agent's policies</span>
+            <input id="commissionMonthly" name="commissionMonthly" type="number" step="0.5" min={0} max={100} defaultValue={t.commissionMonthlyBps / 100} /></label>
+          <label className="f">Clawback period (months) <span className="hint">Upfront commission is taken back if the policy lapses within this time</span>
+            <input id="commissionClawbackMonths" name="commissionClawbackMonths" type="number" min={0} max={36} defaultValue={t.commissionClawbackMonths} /></label>
+        </div>
+      </section>
       <section className="panel stack">
         <h3>Benefits</h3>
         <label className="f">One per line<textarea id="benefits" name="benefits" rows={12} defaultValue={t.benefits.map((b) => b.label).join("\n")} /></label>
