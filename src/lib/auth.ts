@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
+import { CONFIDENTIALITY_VERSION } from "./confidentiality";
 
 const secret = () => {
   const s = process.env.SESSION_SECRET;
@@ -51,18 +52,20 @@ export async function getStaff(tenantId: string) {
   const s = await read<StaffSession>(COOKIE.staff);
   if (!s || s.tenantId !== tenantId) return null;
   // Look the person up each time, so a removed user or a changed role takes effect straight away.
-  const u = await db.staffUser.findUnique({ where: { id: s.staffId }, select: { active: true, role: true, email: true } });
+  const u = await db.staffUser.findUnique({ where: { id: s.staffId }, select: { active: true, role: true, email: true, ndaVersion: true } });
   if (!u || !u.active) return null;
-  return { ...s, role: u.role, email: u.email };
+  return { ...s, role: u.role, email: u.email, ndaVersion: u.ndaVersion };
 }
 export async function getMember(tenantId: string) {
   const s = await read<MemberSession>(COOKIE.member);
   return s && s.tenantId === tenantId ? s : null;
 }
 
-export async function requireStaff(tenantId: string, slug: string, roles?: string[]) {
+export async function requireStaff(tenantId: string, slug: string, roles?: string[], opts: { skipAgreement?: boolean } = {}) {
   const s = await getStaff(tenantId);
   if (!s) redirect(`/${slug}/admin/login`);
+  // Everyone must accept the current confidentiality terms before using admin or the agent dashboard.
+  if (!opts.skipAgreement && s.ndaVersion !== CONFIDENTIALITY_VERSION) redirect(`/${slug}/admin/agree`);
   if (roles && !roles.includes(s.role)) redirect(`/${slug}/admin?denied=1`);
   return s;
 }

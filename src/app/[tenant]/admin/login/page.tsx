@@ -16,6 +16,7 @@ export default async function AdminLogin({ params, searchParams }: { params: { t
           <label className="f">Email<input id="email" name="email" type="email" autoComplete="username" required /></label>
           <label className="f">Password<input id="password" name="password" type="password" autoComplete="current-password" required /></label>
           <button className="btn" type="submit">Sign in</button>
+          <p className="muted small">This platform is confidential. After signing in you'll be asked to accept the <a href="/confidentiality">Confidentiality Terms</a>.</p>
         </form>
       </main>
     </>

@@ -326,6 +326,8 @@ model StaffUser {
   passwordHash String
   role         StaffRole @default(ADMIN)
   agentCode    String?   // e.g. AG101, only for agents
+  ndaVersion   String    @default("") // version of the confidentiality terms accepted
+  ndaAcceptedAt DateTime?
   phone        String    @default("")
   active       Boolean   @default(true)
   createdAt    DateTime  @default(now())

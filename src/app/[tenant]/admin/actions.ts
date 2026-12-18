@@ -13,6 +13,7 @@ import { recordPayment, refreshStatus } from "@/lib/policies";
 import { runDaily } from "@/lib/billing";
 import { sendQueued } from "@/lib/messaging";
 import { toCents } from "@/lib/money";
+import { CONFIDENTIALITY_VERSION } from "@/lib/confidentiality";
 
 export async function staffLogin(slug: string, form: FormData) {
   const t = await getTenant(slug);
@@ -242,4 +243,13 @@ export async function updateStaff(slug: string, form: FormData) {
     redirect(`/${slug}/admin/users?ok=pw`);
   }
   redirect(`/${slug}/admin/users`);
+}
+
+export async function acceptConfidentiality(slug: string, form: FormData) {
+  const t = await getTenant(slug);
+  const s = await requireStaff(t.id, slug, undefined, { skipAgreement: true });
+  if (form.get("agree") !== "on") redirect(`/${slug}/admin/agree?e=1`);
+  await db.staffUser.update({ where: { id: s.staffId }, data: { ndaVersion: CONFIDENTIALITY_VERSION, ndaAcceptedAt: new Date() } });
+  await audit(t.id, s.email, "confidentiality.accepted", s.staffId, { version: CONFIDENTIALITY_VERSION });
+  redirect(s.role === "AGENT" ? `/${slug}/agent` : `/${slug}/admin`);
 }

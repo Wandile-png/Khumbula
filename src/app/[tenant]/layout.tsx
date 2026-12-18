@@ -13,7 +13,12 @@ export default async function TenantLayout({ children, params }: { children: Rea
   const style = { "--brand": t.brandColor, "--accent": t.accentColor } as React.CSSProperties;
   return (
     <div style={style}>
-      {t.isDemo && <div className="demo-banner wrap">Demonstration for {t.name} · sample data · not a live policy system</div>}
+      {t.isDemo && (
+        <div className="demo-banner wrap">
+          Confidential demonstration for {t.name} by The Footprint Dev Tech · sample data, not a live policy system · by using it you agree to the{" "}
+          <a href="/confidentiality" style={{ color: "inherit", textDecoration: "underline" }}>Confidentiality Terms</a>
+        </div>
+      )}
       {children}
     </div>
   );

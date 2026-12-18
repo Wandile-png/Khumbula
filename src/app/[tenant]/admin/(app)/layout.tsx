@@ -19,6 +19,9 @@ export default async function AdminLayout({ children, params }: { children: Reac
         </div>
       </div>
       <main className="page wrap"><div className="container">{children}</div></main>
+      <p className="wrap muted small" style={{ textAlign: "center", paddingBottom: 24 }}>
+        Confidential. Use of this platform is subject to the <a href="/confidentiality">Confidentiality Terms</a> of The Footprint Dev Tech.
+      </p>
     </>
   );
 }
