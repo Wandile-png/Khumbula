@@ -75,6 +75,16 @@ export default async function Settings({ params, searchParams }: { params: { ten
         ))}
         <p className="note">New premiums apply to new sign-ups. Existing members keep their premium.</p>
       </section>
+      <section className="panel stack" id="confidentiality">
+        <h3>Confidentiality gate</h3>
+        <label className="opt">
+          <input id="requireNda" name="requireNda" type="checkbox" defaultChecked={t.requireNda} />
+          <span className="stack-s" style={{ gap: 2 }}>
+            <b>Ask visitors to accept the confidentiality terms</b>
+            <span className="muted small">Anyone opening your public pages, sign-up or member portal first gives their name and ID number and accepts the terms. Use this while showing the platform. Switch it off when real members start joining.</span>
+          </span>
+        </label>
+      </section>
       <section className="panel stack" id="commission">
         <h3>Agent commission</h3>
         <p className="muted small">Leave a box at 0 if you don't pay that part. These rules apply to the commission report under Agents.</p>

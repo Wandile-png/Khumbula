@@ -119,6 +119,7 @@ export async function saveSettings(slug: string, form: FormData) {
       underwriter: str("underwriter"), fspNumber: str("fspNumber"), licenceNote: str("licenceNote"),
       heroNote: str("heroNote"), emergencyPhone: str("emergencyPhone"),
       logoUrl: /^(\/[\w\-./]+|https:\/\/[^\s"']+)$/.test(str("logoUrl")) ? str("logoUrl") : "",
+      requireNda: form.get("requireNda") === "on",
       commissionUpfrontBps: Math.round(Math.min(24, Math.max(0, Number(str("commissionUpfront")) || 0)) * 10000),
       commissionMonthlyBps: Math.round(Math.min(100, Math.max(0, Number(str("commissionMonthly")) || 0)) * 100),
       commissionClawbackMonths: Math.round(Math.min(36, Math.max(0, Number(str("commissionClawbackMonths")) || 0))),

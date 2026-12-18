@@ -3,6 +3,7 @@ import { getTenant } from "@/lib/tenant";
 import { requireStaff } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { createStaff, updateStaff } from "../../actions";
+import { decrypt, maskId } from "@/lib/crypto";
 
 const ROLES = [
   ["OWNER", "Owner", "Everything, including settings, premiums and adding or removing users"],
@@ -31,6 +32,7 @@ export default async function Users({ params, searchParams }: { params: { tenant
   const t = await getTenant(params.tenant);
   const s = await requireStaff(t.id, t.slug);
   const isOwner = s.role === "OWNER";
+  const acks = await db.ndaAcknowledgement.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 200 });
   const users = await db.staffUser.findMany({ where: { tenantId: t.id, role: { not: "AGENT" } }, orderBy: [{ active: "desc" }, { role: "asc" }, { name: "asc" }] });
 
   return (
@@ -60,7 +62,7 @@ export default async function Users({ params, searchParams }: { params: { tenant
                     </form>
                   ) : ROLE_NAME[u.role]}
                 </td>
-                <td className="small">{formatDate(u.createdAt)}</td>
+                <td className="small">{formatDate(u.createdAt)}{u.ndaAcceptedAt && <div className="muted">Terms accepted {formatDate(u.ndaAcceptedAt)}</div>}</td>
                 {isOwner && (
                   <td>
                     {!me && (
@@ -108,6 +110,19 @@ export default async function Users({ params, searchParams }: { params: { tenant
           <p className="muted small">They sign in at /{t.slug}/admin/login. Sales agents are added under Agents instead.</p>
         </form>
       )}
+      <section className="stack-s">
+        <h2>Confidentiality acknowledgements</h2>
+        <p className="muted small">Visitors who gave their name and ID number and accepted the <a href="/confidentiality">Confidentiality Terms</a> before viewing the platform. {t.requireNda ? "The gate is on." : "The gate is off (Settings)."}</p>
+        <div className="tablewrap"><table className="num">
+          <thead><tr><th>Name</th><th>ID number</th><th>Accepted</th><th>Version</th><th>Connection</th></tr></thead>
+          <tbody>
+            {acks.map((a) => (
+              <tr key={a.id}><td>{a.name}</td><td className="mono">{maskId(decrypt(a.idNumberEnc))}</td><td>{a.createdAt.toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short" })}</td><td>{a.version}</td><td className="small muted">{a.ip}</td></tr>
+            ))}
+            {!acks.length && <tr><td colSpan={5} className="muted">No one has accepted yet.</td></tr>}
+          </tbody>
+        </table></div>
+      </section>
     </div>
   );
 }

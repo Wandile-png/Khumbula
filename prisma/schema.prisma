@@ -112,6 +112,7 @@ model Tenant {
   branches      String[]    @default([])
   groupSchemes  Json?       // [{ option, lives, coverCents, premiumCents? }]
   isDemo        Boolean     @default(false) // shows a "demonstration" banner on every page
+  requireNda    Boolean     @default(true)  // visitors give name + ID and accept the confidentiality terms before viewing; switch off at go-live
   createdAt     DateTime    @default(now())
 
   plans    Plan[]
@@ -123,6 +124,7 @@ model Tenant {
   staff    StaffUser[]
   otps     Otp[]
   audit    AuditLog[]
+  ndaAcks  NdaAcknowledgement[]
   documents MemberDocument[]
 }
 
@@ -378,4 +380,20 @@ model MemberDocument {
   createdAt  DateTime @default(now())
 
   @@index([memberId])
+}
+
+/// A visitor's acceptance of the confidentiality terms (name + SA ID), from the gate on a funeral home's pages.
+model NdaAcknowledgement {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  name        String
+  idNumberEnc String
+  idHash      String
+  version     String
+  ip          String   @default("")
+  userAgent   String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
